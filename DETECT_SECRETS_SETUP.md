@@ -65,19 +65,28 @@ pre-commit --version
 Choose one of the following:
 
 **Option A: Standard Version (Open Source)**
+
+This is the upstream Yelp package. Bank of Z does not use it; the checked-in hook points at IBM's fork.
+
 ```bash
 pip3 install detect-secrets
+detect-secrets --version
 ```
 
-**Option B: IBM Version (Enterprise)**
+**Option B: IBM Version (this repository)**
+
+Bank of Z does not follow the `master` branch. The checked-in hook and the secrets baseline both record `0.13.1+ibm.64.dss` ([release](https://github.com/IBM/detect-secrets/releases/tag/0.13.1%2Bibm.64.dss)). Install that tag:
+
 ```bash
-pip3 install --upgrade "git+https://github.com/ibm/detect-secrets.git@master#egg=detect-secrets"
+pip3 install --upgrade "git+https://github.com/ibm/detect-secrets.git@0.13.1+ibm.64.dss#egg=detect-secrets"
 ```
 
 Verify installation:
 ```bash
 detect-secrets --version
 ```
+
+The reported version must be `0.13.1+ibm.64.dss`. `.pre-commit-config.yaml` sets `language: system`, so pre-commit runs the `detect-secrets-hook` binary already on `PATH`. It does not install the `rev` into its own virtualenv. A `master` install can therefore scan with a different build than the one that wrote `.secrets.baseline`.
 
 ---
 
@@ -91,22 +100,26 @@ Create a file named `.pre-commit-config.yaml` in your repository root:
 ```yaml
 repos:
   - repo: https://github.com/Yelp/detect-secrets
-    rev: v1.4.0  # Use the latest version
+    rev: v1.4.0  # Example only. This repository does not use the Yelp hook.
     hooks:
       - id: detect-secrets
         args: ['--baseline', '.secrets.baseline']
         exclude: package.lock.json
 ```
 
-**For IBM Version:**
+**For IBM Version (already checked in):**
+
+`.pre-commit-config.yaml` is the source of truth. Its `rev` must stay identical to the `"version"` field in `.secrets.baseline` (`0.13.1+ibm.64.dss`). `0.13.1+ibm.62.dss` is an older version string: on 2025-10-02 IBM moved the package from `ibm.62.dss` to `ibm.63.dss`, then published release `0.13.1+ibm.64.dss`. Only that release matches this repository.
+
 ```yaml
 repos:
   - repo: https://github.com/ibm/detect-secrets
-    rev: 0.13.1+ibm.62.dss  # Use the latest IBM version
+    # Immutable tag. "pre-commit autoupdate" rewrites this line; re-audit the baseline after that.
+    rev: 0.13.1+ibm.64.dss
     hooks:
       - id: detect-secrets
-        args: ['--baseline', '.secrets.baseline', '--use-all-plugins']
-        exclude: package.lock.json
+        language: system
+        args: [--baseline, .secrets.baseline, "--use-all-plugins", "--no-box-scan", "--fail-on-unaudited"]
 ```
 
 ### Step 2: Generate Initial Baseline
@@ -501,5 +514,7 @@ If you encounter issues:
 
 ---
 
-**Last Updated:** 2026-03-20
-**Version:** 1.0
+**Last Updated:** 2026-12-02
+**Version:** 1.1
+
+The IBM install and pre-commit example in this guide are pinned to `0.13.1+ibm.64.dss`, the same revision as `.pre-commit-config.yaml` and `.secrets.baseline`. That alignment was corrected with AI assistance; the IBM detect-secrets project and this sample's hook configuration were not changed.
