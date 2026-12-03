@@ -49,7 +49,7 @@ When using Bob AI assistant for commits, always ensure the execute_command tool 
 ## Best Practices
 
 1. **Always use `-s`**: Make it a habit
-2. **Check before pushing**: Run `git log --show-signature` to verify
+2. **Check before pushing**: Run `git log -1 --format=%B` to verify
 3. **Configure git alias**: `git config alias.cs 'commit -s'` then use `git cs -m "message"`
 4. **Pre-commit hook**: Consider adding a hook to enforce sign-offs
 
